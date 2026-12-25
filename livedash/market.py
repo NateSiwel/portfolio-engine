@@ -7,7 +7,7 @@ keeps rare. Everything is computed in market time so it's correct regardless of
 where the Pi's clock is set.
 """
 
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 MARKET_TZ = ZoneInfo("America/New_York")
@@ -84,7 +84,7 @@ def secs_until_next_open(now: datetime | None = None, lead: float = 60.0) -> flo
     # Via UTC deliberately: subtracting two aware datetimes that share a tzinfo
     # object ignores the zone and measures wall-clock time, which is an hour off
     # across a DST switch — enough to wake up after the bell every March.
-    delta = target.astimezone(timezone.utc) - now.astimezone(timezone.utc)
+    delta = target.astimezone(UTC) - now.astimezone(UTC)
     return max(delta.total_seconds() - lead, 0.0)
 
 

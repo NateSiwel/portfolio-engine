@@ -1,5 +1,6 @@
 """Importer: action classification, split rows, and blank-cell tolerance."""
 
+import json
 import os
 from datetime import date
 from decimal import Decimal
@@ -65,15 +66,18 @@ def test_real_accounts_fully_classified():
 
 
 def test_real_roth_holdings_snapshot():
-    """Holdings on a fixed historical date never change as new exports land."""
+    """Holdings on a fixed historical date never change as new exports land.
+
+    The expected values are personal, so they live beside the exports in the
+    gitignored csvs/ folder: {"date": "2024-01-31", "holdings": {"CASH": "1.00"}}
+    """
     path = os.path.join("csvs", "fidelity", "roth")
-    if not os.path.isdir(path):
+    snapshot = os.path.join("csvs", "fidelity", "roth_snapshot.json")
+    if not os.path.isdir(path) or not os.path.isfile(snapshot):
         pytest.skip("personal csvs not present")
+    with open(snapshot) as f:
+        expected = json.load(f)
     cal = get_investment_holdings_calendar(import_csv(path))
-    h = holdings_on_date(date(2024, 3, 20), cal, sorted(cal))
-    assert h["QQQ"] == Decimal("19.427")
-    assert h["META"] == Decimal("3.132")
-    assert h["PYPL"] == Decimal("8.498")
-    assert h["GOOG"] == Decimal("7.863")
-    assert h["CASH"] == Decimal("0.32")
-    assert h.get("NVDA", 0) == 0  # sold out on 2024-03-18
+    h = holdings_on_date(date.fromisoformat(expected["date"]), cal, sorted(cal))
+    for ticker, quantity in expected["holdings"].items():
+        assert h.get(ticker, 0) == Decimal(quantity), ticker
